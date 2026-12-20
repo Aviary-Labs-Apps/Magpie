@@ -1,4 +1,4 @@
-# AGENTS.md — Engineering & Design Contract for Omni Mirror
+# AGENTS.md — Engineering & Design Contract for Magpie
 
 Read this file and [docs/PLAN.md](docs/PLAN.md) before modifying any code. Work through **one task at a time**, pass all gates, and commit each completed milestone before starting the next.
 
@@ -7,13 +7,13 @@ Read this file and [docs/PLAN.md](docs/PLAN.md) before modifying any code. Work 
 ## 1. Architecture & Crate Boundaries
 
 ```text
-omni-app  ──►  omni-ui       (Material Design 3 theme, layouts, widgets; NO I/O or processes)
+magpie-app  ──►  magpie-ui       (Material Design 3 theme, layouts, widgets; NO I/O or processes)
    │
-   ├──►  omni-media          (FFmpeg decode/mux, wgpu shader frames, cpal audio; NO ADB/scrcpy)
-   └──►  omni-scrcpy ──► omni-adb   (Protocol & ADB smart-socket; ZERO iced/wgpu/cpal deps)
+   ├──►  magpie-media          (FFmpeg decode/mux, wgpu shader frames, cpal audio; NO ADB/scrcpy)
+   └──►  magpie-scrcpy ──► magpie-adb   (Protocol & ADB smart-socket; ZERO iced/wgpu/cpal deps)
 ```
 
-- **Pure-protocol crates stay UI-free:** `omni-adb` and `omni-scrcpy` must never depend on `iced`, `wgpu`, or `cpal`.
+- **Pure-protocol crates stay UI-free:** `magpie-adb` and `magpie-scrcpy` must never depend on `iced`, `wgpu`, or `cpal`.
 - **Keep files focused:** Target ~150–350 lines per module. Split parsing, transport, state, and view rendering into cohesive submodules.
 - **Keep `legacy/` untouched:** Files in `legacy/` (`main.js`, `index.html`, `package.json`) are reference-only for `scrcpy-server.jar` (`5.0.1`) wire constants and must not be modified or shipped.
 
@@ -21,7 +21,7 @@ omni-app  ──►  omni-ui       (Material Design 3 theme, layouts, widgets; N
 
 ## 2. Mandatory Rust & Security Standards
 
-- **No panicking shortcuts:** `unwrap_used`, `expect_used`, and `panic` are **denied** by workspace Clippy lints in production code (`clippy.toml` permits them only in `#[cfg(test)]`). Use `thiserror` in libraries and structured logging (`tracing`) in `omni-app`.
+- **No panicking shortcuts:** `unwrap_used`, `expect_used`, and `panic` are **denied** by workspace Clippy lints in production code (`clippy.toml` permits them only in `#[cfg(test)]`). Use `thiserror` in libraries and structured logging (`tracing`) in `magpie-app`.
 - **No `unsafe`:** `unsafe_code = "deny"` workspace-wide unless explicitly justified at an audited FFI boundary.
 - **No shell interpolation:** Never invoke `sh -c` or `cmd /C`. Use `tokio::process::Command::new(...)` with discrete `.arg(...)` calls only for launching the fallback `adb start-server` or `scrcpy-server`.
 - **Cross-platform paths:** Use `std::path::Path` / `PathBuf` everywhere — never `.split('/')` on host paths.
@@ -44,7 +44,7 @@ omni-app  ──►  omni-ui       (Material Design 3 theme, layouts, widgets; N
 ## 4. Material Design 3 & Anti-AI-Slop UI Rules
 
 1. **Zero Emojis Anywhere:** Never put Unicode emojis in UI labels, tooltips, notifications, logs, or docs. Use **Material Symbols Rounded** font codepoints exclusively.
-2. **Dark Mode Default + Light Mode:** Use the tonal Material Design 3 palettes defined in `omni_ui::MaterialPalette` (`#111318` dark surface / `#F8F9FA` light surface). Never use Tailwind slate/blue hex values (`#020617`, `#0F172A`, `#1E293B`, `#3B82F6`).
+2. **Dark Mode Default + Light Mode:** Use the tonal Material Design 3 palettes defined in `magpie_ui::MaterialPalette` (`#111318` dark surface / `#F8F9FA` light surface). Never use Tailwind slate/blue hex values (`#020617`, `#0F172A`, `#1E293B`, `#3B82F6`).
 3. **Dual Layouts:** Support **Multi-Panel Studio** as default (Navigation Rail + Device Sidebar + Mirror Stage + Contextual File/App Inspector) and **Lean Mode** as a user toggle (compact, aspect-fitted window + minimal collapsible controls).
 4. **Pixel Fidelity:** Render square-cornered video inside the viewport by default (never clip Android UI corners with `border-radius` unless the user opts into a device frame in Settings).
 5. **Copywriting:** Use concise, factual desktop terminology (`"No devices connected"`, `"Saved to Desktop/Screenshot_20261206.png"`, `"USB"`, `"Wireless"`, `"1080p / 16 Mbps"`). Avoid exclamation marks, `"Ready to Mirror"`, `"Action completed successfully"`, or `"•"` bullet clutter.
@@ -61,7 +61,7 @@ cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace
 ```
 
-When modifying FFmpeg integration in `omni-media`, also run:
+When modifying FFmpeg integration in `magpie-media`, also run:
 
 ```powershell
 cargo check --workspace --all-features
@@ -74,10 +74,10 @@ cargo check --workspace --all-features
 Use **Conventional Commits** (`<type>(<scope>): <imperative summary>`), committing only after all verification gates pass:
 
 - **Types:** `feat`, `fix`, `refactor`, `test`, `docs`, `chore`, `ci`
-- **Scopes (optional):** crate or area name (`omni-adb`, `omni-scrcpy`, `omni-media`, `omni-ui`, `omni-app`, `workspace`, `ci`, `docs`)
+- **Scopes (optional):** crate or area name (`magpie-adb`, `magpie-scrcpy`, `magpie-media`, `magpie-ui`, `magpie-app`, `workspace`, `ci`, `docs`)
 - **Style:** imperative present tense (`implement ...`, not `implemented ...`), ~72 chars max on the subject line, no trailing period, and no emojis.
 - **Examples:**
-  - `feat(omni-adb): implement smart-socket transport and server fallback`
-  - `fix(omni-scrcpy): update pointer bounds on dynamic frame resize`
-  - `test(omni-media): add golden packet remux check for Mp4Recorder`
+  - `feat(magpie-adb): implement smart-socket transport and server fallback`
+  - `fix(magpie-scrcpy): update pointer bounds on dynamic frame resize`
+  - `test(magpie-media): add golden packet remux check for Mp4Recorder`
 

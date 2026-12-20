@@ -1,11 +1,11 @@
 [workspace]
 resolver = "3"
 members = [
-    "crates/omni-adb",
-    "crates/omni-scrcpy",
-    "crates/omni-media",
-    "crates/omni-ui",
-    "crates/omni-app",
+    "crates/magpie-adb",
+    "crates/magpie-scrcpy",
+    "crates/magpie-media",
+    "crates/magpie-ui",
+    "crates/magpie-app",
 ]
 
 [workspace.package]

@@ -1649,6 +1649,53 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "7f66e8d5d03f609abc3a39e6f08e4164ebf1447a732906d39eb9b99b7919ef39"
 
 [[package]]
+name = "magpie-adb"
+version = "0.1.0"
+dependencies = [
+ "futures",
+ "mdns-sd",
+ "thiserror 2.0.21",
+ "tokio",
+ "which",
+]
+
+[[package]]
+name = "magpie-app"
+version = "0.1.0"
+dependencies = [
+ "iced",
+ "magpie-media",
+ "magpie-scrcpy",
+ "magpie-ui",
+ "tracing",
+ "tracing-subscriber",
+]
+
+[[package]]
+name = "magpie-media"
+version = "0.1.0"
+dependencies = [
+ "ffmpeg-next",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "magpie-scrcpy"
+version = "0.1.0"
+dependencies = [
+ "magpie-adb",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "magpie-ui"
+version = "0.1.0"
+dependencies = [
+ "iced",
+ "serde",
+]
+
+[[package]]
 name = "malloc_buf"
 version = "0.0.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2234,53 +2281,6 @@ dependencies = [
  "objc2 0.5.3",
  "objc2-core-location",
  "objc2-foundation 0.2.2",
-]
-
-[[package]]
-name = "omni-adb"
-version = "0.1.0"
-dependencies = [
- "futures",
- "mdns-sd",
- "thiserror 2.0.21",
- "tokio",
- "which",
-]
-
-[[package]]
-name = "omni-app"
-version = "0.1.0"
-dependencies = [
- "iced",
- "omni-media",
- "omni-scrcpy",
- "omni-ui",
- "tracing",
- "tracing-subscriber",
-]
-
-[[package]]
-name = "omni-media"
-version = "0.1.0"
-dependencies = [
- "ffmpeg-next",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "omni-scrcpy"
-version = "0.1.0"
-dependencies = [
- "omni-adb",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "omni-ui"
-version = "0.1.0"
-dependencies = [
- "iced",
- "serde",
 ]
 
 [[package]]

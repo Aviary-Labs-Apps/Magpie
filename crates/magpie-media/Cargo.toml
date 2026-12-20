@@ -1,5 +1,5 @@
 [package]
-name = "omni-scrcpy"
+name = "magpie-media"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -8,6 +8,10 @@ authors.workspace = true
 [lints]
 workspace = true
 
+[features]
+default = []
+ffmpeg = ["dep:ffmpeg-next"]
+
 [dependencies]
-omni-adb = { path = "../omni-adb" }
+ffmpeg-next = { workspace = true, optional = true }
 thiserror.workspace = true

@@ -10,7 +10,7 @@ pub const SCRCPY_SERVER_VERSION: &str = "5.0.1";
 pub enum ScrcpyError {
     /// Underlying ADB operation failed while preparing or tearing down a session.
     #[error("ADB error during scrcpy session: {0}")]
-    Adb(#[from] omni_adb::AdbError),
+    Adb(#[from] magpie_adb::AdbError),
 
     /// Received malformed header or packet framing from `scrcpy-server`.
     #[error("malformed scrcpy stream packet: {0}")]

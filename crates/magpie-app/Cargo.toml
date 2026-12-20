@@ -1,5 +1,5 @@
 [package]
-name = "omni-app"
+name = "magpie-app"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -10,8 +10,8 @@ workspace = true
 
 [dependencies]
 iced.workspace = true
-omni-media = { path = "../omni-media" }
-omni-scrcpy = { path = "../omni-scrcpy" }
-omni-ui = { path = "../omni-ui" }
+magpie-media = { path = "../magpie-media" }
+magpie-scrcpy = { path = "../magpie-scrcpy" }
+magpie-ui = { path = "../magpie-ui" }
 tracing.workspace = true
 tracing-subscriber.workspace = true

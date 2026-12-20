@@ -1,4 +1,4 @@
-//! Asynchronous ADB protocol client and managed daemon fallback for Omni Mirror.
+//! Asynchronous ADB protocol client and managed daemon fallback for Magpie.
 
 use thiserror::Error;
 

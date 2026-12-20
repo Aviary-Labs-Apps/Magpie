@@ -1,18 +1,18 @@
-//! Omni Mirror desktop application entry point.
+//! Magpie desktop application entry point.
 
 use std::collections::BTreeMap;
 
 use iced::widget::{button, column, container, row, text};
 use iced::{Background, Border, Element, Length, Subscription, Task, Theme, window};
-use omni_scrcpy::SCRCPY_SERVER_VERSION;
-use omni_ui::{LayoutMode, MaterialPalette, ThemeMode};
+use magpie_scrcpy::SCRCPY_SERVER_VERSION;
+use magpie_ui::{LayoutMode, MaterialPalette, ThemeMode};
 
 fn main() -> iced::Result {
     tracing_subscriber::fmt()
         .with_env_filter(tracing_subscriber::EnvFilter::from_default_env())
         .init();
 
-    if let Err(err) = omni_media::init_media_backend() {
+    if let Err(err) = magpie_media::init_media_backend() {
         tracing::warn!(error = %err, "media backend initialization skipped");
     }
 
@@ -69,7 +69,7 @@ impl AppState {
         self.windows
             .get(&window_id)
             .map(|entry| entry.title.clone())
-            .unwrap_or_else(|| String::from("Omni Mirror"))
+            .unwrap_or_else(|| String::from("Magpie"))
     }
 
     fn theme(&self, _window_id: window::Id) -> Theme {
@@ -80,7 +80,7 @@ impl AppState {
         match message {
             Message::WindowOpened(id, kind) => {
                 let title = match kind {
-                    WindowKind::Hub => String::from("Omni Mirror"),
+                    WindowKind::Hub => String::from("Magpie"),
                     WindowKind::PopoutPreview => {
                         self.popout_counter += 1;
                         format!("Device Window {}", self.popout_counter)
@@ -142,7 +142,7 @@ impl AppState {
         };
 
         let header = row![
-            text("Omni Mirror").size(20),
+            text("Magpie").size(20),
             text(format!("scrcpy-server {}", SCRCPY_SERVER_VERSION)).size(13),
         ]
         .spacing(16);

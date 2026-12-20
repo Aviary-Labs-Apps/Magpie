@@ -1,4 +1,4 @@
-//! Material Design 3 theme tokens, layout modes, and reusable widgets for Omni Mirror.
+//! Material Design 3 theme tokens, layout modes, and reusable widgets for Magpie.
 
 use iced::theme::Palette;
 use iced::{Color, Theme};
@@ -87,8 +87,8 @@ impl MaterialPalette {
     /// Converts this tonal palette into an Iced custom [`Theme`].
     pub fn into_iced_theme(self, mode: ThemeMode) -> Theme {
         let name = match mode {
-            ThemeMode::Dark => "Omni Material Dark",
-            ThemeMode::Light => "Omni Material Light",
+            ThemeMode::Dark => "Magpie Material Dark",
+            ThemeMode::Light => "Magpie Material Light",
         };
         Theme::custom(
             name.to_owned(),
