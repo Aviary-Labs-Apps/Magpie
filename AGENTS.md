@@ -1,6 +1,6 @@
 # AGENTS.md — Engineering & Design Contract for Magpie
 
-Read this file and [docs/PLAN.md](docs/PLAN.md) before modifying any code. Work through **one task at a time**, pass all gates, and commit each completed milestone before starting the next.
+Read this file and [docs/PLAN.md](docs/PLAN.md) before modifying any code (and [docs/Theme.md](docs/Theme.md) for any UI or theme work). Work through **one task at a time**, pass all gates, and commit each completed milestone before starting the next.
 
 ---
 
@@ -44,7 +44,11 @@ magpie-app  ──►  magpie-ui       (Material Design 3 theme, layouts, widget
 ## 4. Material Design 3 & Anti-AI-Slop UI Rules
 
 1. **Zero Emojis Anywhere:** Never put Unicode emojis in UI labels, tooltips, notifications, logs, or docs. Use **Material Symbols Rounded** font codepoints exclusively.
-2. **Dark Mode Default + Light Mode:** Use the tonal Material Design 3 palettes defined in `magpie_ui::MaterialPalette` (`#111318` dark surface / `#F8F9FA` light surface). Never use Tailwind slate/blue hex values (`#020617`, `#0F172A`, `#1E293B`, `#3B82F6`).
+2. **Logo-Inspired M3 Expressive Theme (Dark Default + Light Mode):** Follow [docs/Theme.md](docs/Theme.md) as the canonical color specification (it supersedes the initial `#111318` / `#F8F9FA` placeholder values in `magpie_ui::MaterialPalette` once `magpie-ui` theme work lands):
+   - Palette is inspired by `assets/branding/magpie.png`, seeded from Coral Orange `#EC713E` (`TonalSpot`, neutral chroma `6`, neutral-variant chroma `8`, Tone-30 `on*Container` in light mode, custom warm-amber tertiary `H=75.4°, C=36`).
+   - Define all colors centrally via `ThemeColors::DARK` (`#1A110E` surface) and `ThemeColors::LIGHT` (`#FFF8F6` surface), including extended `success`, `warning`, and `info` semantic roles; detect OS theme preference on launch with a manual override.
+   - Separate panes with the 5 `surface_container_*` tiers rather than heavy shadows; compute interaction states with `apply_state_layer` (`0.08` hover, `0.10` focus/press, `0.16` dragged, `0.32` modal scrim); pair every status color with an icon or text label.
+   - Never use Tailwind slate/blue hex values (`#020617`, `#0F172A`, `#1E293B`, `#3B82F6`), raw `#EC713E` with white text (`3.00:1`), `#AE353A` for normal CTAs, `#CD5338` behind small text, heavily saturated cream/burgundy surfaces (unless explicitly requested), or text over the decorative logo gradient (`#FEC657 -> #AE353A`).
 3. **Dual Layouts:** Support **Multi-Panel Studio** as default (Navigation Rail + Device Sidebar + Mirror Stage + Contextual File/App Inspector) and **Lean Mode** as a user toggle (compact, aspect-fitted window + minimal collapsible controls).
 4. **Pixel Fidelity:** Render square-cornered video inside the viewport by default (never clip Android UI corners with `border-radius` unless the user opts into a device frame in Settings).
 5. **Copywriting:** Use concise, factual desktop terminology (`"No devices connected"`, `"Saved to Desktop/Screenshot_20261206.png"`, `"USB"`, `"Wireless"`, `"1080p / 16 Mbps"`). Avoid exclamation marks, `"Ready to Mirror"`, `"Action completed successfully"`, or `"•"` bullet clutter.
@@ -55,7 +59,7 @@ magpie-app  ──►  magpie-ui       (Material Design 3 theme, layouts, widget
 
 Run all checks before declaring any task complete:
 
-```powershell
+```bash
 cargo fmt --all -- --check
 cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace
@@ -63,7 +67,7 @@ cargo test --workspace
 
 When modifying FFmpeg integration in `magpie-media`, also run:
 
-```powershell
+```bash
 cargo check --workspace --all-features
 ```
 
@@ -71,13 +75,14 @@ cargo check --workspace --all-features
 
 ## 6. Commit Message Convention
 
-Use **Conventional Commits** (`<type>(<scope>): <imperative summary>`), committing only after all verification gates pass:
+Use **Conventional Commits** (`<type>(<scope>): [P<phase>.<task>] <imperative summary>`), committing only after all verification gates pass:
 
 - **Types:** `feat`, `fix`, `refactor`, `test`, `docs`, `chore`, `ci`
 - **Scopes (optional):** crate or area name (`magpie-adb`, `magpie-scrcpy`, `magpie-media`, `magpie-ui`, `magpie-app`, `workspace`, `ci`, `docs`)
+- **Task ID:** include the corresponding `docs/PLAN.md` task as `P<phase>.<task>` (e.g., Phase 2, Task 1 -> `P2.1`). Omit only for commits not tied to a plan task.
 - **Style:** imperative present tense (`implement ...`, not `implemented ...`), ~72 chars max on the subject line, no trailing period, and no emojis.
 - **Examples:**
-  - `feat(magpie-adb): implement smart-socket transport and server fallback`
-  - `fix(magpie-scrcpy): update pointer bounds on dynamic frame resize`
-  - `test(magpie-media): add golden packet remux check for Mp4Recorder`
+  - `feat(magpie-adb): [P1.1] implement smart-socket transport and fallback`
+  - `feat(magpie-scrcpy): [P2.1] implement unified session lifecycle`
+  - `test(magpie-media): [P3.4] add golden packet remux check for Mp4Recorder`
 
