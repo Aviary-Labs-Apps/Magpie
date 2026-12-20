@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 use iced::widget::{button, column, container, row, text};
 use iced::{Background, Border, Element, Length, Subscription, Task, Theme, window};
 use magpie_scrcpy::SCRCPY_SERVER_VERSION;
-use magpie_ui::{LayoutMode, MaterialPalette, ThemeMode};
+use magpie_ui::{LayoutMode, ThemeColors, ThemeMode, rgb_to_color};
 
 fn main() -> iced::Result {
     tracing_subscriber::fmt()
@@ -73,7 +73,7 @@ impl AppState {
     }
 
     fn theme(&self, _window_id: window::Id) -> Theme {
-        MaterialPalette::for_mode(self.theme_mode).into_iced_theme(self.theme_mode)
+        ThemeColors::for_mode(self.theme_mode).into_iced_theme(self.theme_mode)
     }
 
     fn update(&mut self, message: Message) -> Task<Message> {
@@ -118,7 +118,7 @@ impl AppState {
     }
 
     fn view(&self, window_id: window::Id) -> Element<'_, Message> {
-        let palette = MaterialPalette::for_mode(self.theme_mode);
+        let colors = ThemeColors::for_mode(self.theme_mode);
         let kind = self
             .windows
             .get(&window_id)
@@ -126,12 +126,12 @@ impl AppState {
             .unwrap_or(WindowKind::Hub);
 
         match kind {
-            WindowKind::Hub => self.view_hub(palette),
-            WindowKind::PopoutPreview => self.view_popout(palette, window_id),
+            WindowKind::Hub => self.view_hub(colors),
+            WindowKind::PopoutPreview => self.view_popout(colors, window_id),
         }
     }
 
-    fn view_hub(&self, palette: MaterialPalette) -> Element<'_, Message> {
+    fn view_hub(&self, colors: ThemeColors) -> Element<'_, Message> {
         let theme_label = match self.theme_mode {
             ThemeMode::Dark => "Switch to Light Theme",
             ThemeMode::Light => "Switch to Dark Theme",
@@ -170,9 +170,9 @@ impl AppState {
         .padding(20)
         .width(Length::Fill)
         .style(move |_| container::Style {
-            background: Some(Background::Color(palette.surface_container)),
+            background: Some(Background::Color(rgb_to_color(colors.surface_container))),
             border: Border {
-                color: palette.outline_variant,
+                color: rgb_to_color(colors.outline_variant),
                 width: 1.0,
                 radius: 12.0.into(),
             },
@@ -185,7 +185,7 @@ impl AppState {
             .into()
     }
 
-    fn view_popout(&self, palette: MaterialPalette, window_id: window::Id) -> Element<'_, Message> {
+    fn view_popout(&self, colors: ThemeColors, window_id: window::Id) -> Element<'_, Message> {
         let title = self.title(window_id);
         let body = container(
             column![
@@ -196,9 +196,9 @@ impl AppState {
         )
         .padding(24)
         .style(move |_| container::Style {
-            background: Some(Background::Color(palette.surface_container)),
+            background: Some(Background::Color(rgb_to_color(colors.surface_container))),
             border: Border {
-                color: palette.outline_variant,
+                color: rgb_to_color(colors.outline_variant),
                 width: 1.0,
                 radius: 12.0.into(),
             },

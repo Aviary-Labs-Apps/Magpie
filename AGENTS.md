@@ -44,7 +44,7 @@ magpie-app  ──►  magpie-ui       (Material Design 3 theme, layouts, widget
 ## 4. Material Design 3 & Anti-AI-Slop UI Rules
 
 1. **Zero Emojis Anywhere:** Never put Unicode emojis in UI labels, tooltips, notifications, logs, or docs. Use **Material Symbols Rounded** font codepoints exclusively.
-2. **Logo-Inspired M3 Expressive Theme (Dark Default + Light Mode):** Follow [docs/Theme.md](docs/Theme.md) as the canonical color specification (it supersedes the initial `#111318` / `#F8F9FA` placeholder values in `magpie_ui::MaterialPalette` once `magpie-ui` theme work lands):
+2. **Logo-Inspired M3 Expressive Theme (Dark Default + Light Mode):** Follow [docs/Theme.md](docs/Theme.md) as the canonical color specification (implemented in `magpie_ui::theme::ThemeColors`):
    - Palette is inspired by `assets/branding/magpie.png`, seeded from Coral Orange `#EC713E` (`TonalSpot`, neutral chroma `6`, neutral-variant chroma `8`, Tone-30 `on*Container` in light mode, custom warm-amber tertiary `H=75.4°, C=36`).
    - Define all colors centrally via `ThemeColors::DARK` (`#1A110E` surface) and `ThemeColors::LIGHT` (`#FFF8F6` surface), including extended `success`, `warning`, and `info` semantic roles; detect OS theme preference on launch with a manual override.
    - Separate panes with the 5 `surface_container_*` tiers rather than heavy shadows; compute interaction states with `apply_state_layer` (`0.08` hover, `0.10` focus/press, `0.16` dragged, `0.32` modal scrim); pair every status color with an icon or text label.
