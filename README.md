@@ -1,5 +1,7 @@
 # Magpie
 
+![Magpie logo](assets/branding/magpie.png)
+
 Open-source (**MIT OR Apache-2.0**), cross-platform (**macOS, Windows, Linux**) native Rust desktop client for Android screen mirroring, control, file transfers, and app management powered by `scrcpy-server` (`5.0.1`) and ADB. Named after the bird that recognizes its own reflection.
 
 > **Project Status:** Currently in **Phase 0** (Cargo workspace initialized; legacy Electron prototype archived under `legacy/`). See [docs/PLAN.md](docs/PLAN.md) and [AGENTS.md](AGENTS.md) for the full phased roadmap.
