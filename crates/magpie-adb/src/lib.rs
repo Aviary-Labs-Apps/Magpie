@@ -24,6 +24,10 @@ pub enum AdbError {
     /// Failed to parse device information from ADB output.
     #[error("failed to parse device info: {0}")]
     ParseDevice(String),
+
+    /// Operation was cancelled before completion.
+    #[error("ADB operation cancelled")]
+    Cancelled,
 }
 
 /// Device state reported by `adb track-devices`.
@@ -193,9 +197,13 @@ fn parse_connection_kind(transport: &str) -> ConnectionKind {
 }
 
 pub mod commands;
+pub mod sync;
 pub mod tracker;
 pub mod transport;
 pub mod wireless;
+
+#[cfg(test)]
+mod test_support;
 
 #[cfg(test)]
 mod tests {

@@ -201,6 +201,41 @@ mod tests {
         assert!(devices.is_empty());
     }
 
+    #[tokio::test]
+    async fn track_devices_transition_parsing() {
+        use crate::test_support::{frame_okay_payload, read_frame};
+        use crate::transport::{AdbClient, AdbConfig};
+
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let addr = listener.local_addr().unwrap();
+        tokio::spawn(async move {
+            let (mut stream, _) = listener.accept().await.unwrap();
+            let _cmd = read_frame(&mut stream).await.unwrap();
+            let snapshot = "emulator-5554\tdevice\tusb:1-1\n\
+serial2\tunauthorized\tusb:1-1-2\n\
+serial3\toffline\tusb:1-1-3\n\
+serial4\trecovery\tusb:1-1-4\n";
+            use tokio::io::AsyncWriteExt;
+            stream
+                .write_all(&frame_okay_payload(snapshot))
+                .await
+                .unwrap();
+        });
+
+        let config = AdbConfig { addr };
+        let mut client = AdbClient::connect(config).await.unwrap();
+        let response = client
+            .send_host_command("host:track-devices")
+            .await
+            .unwrap();
+        let devices = parse_device_list(&response).unwrap();
+        assert_eq!(devices.len(), 4);
+        assert_eq!(devices[0].state, crate::DeviceState::Device);
+        assert_eq!(devices[1].state, crate::DeviceState::Unauthorized);
+        assert_eq!(devices[2].state, crate::DeviceState::Offline);
+        assert_eq!(devices[3].state, crate::DeviceState::Recovery);
+    }
+
     #[test]
     fn device_tracker_default_config() {
         let config = TrackerConfig::default();

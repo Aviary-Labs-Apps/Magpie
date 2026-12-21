@@ -4,7 +4,11 @@
 //! commands that scope strictly to individual device sessions. Never use global
 //! operations like `--remove-all` which could interfere with other concurrent sessions.
 
-use crate::{AdbError, transport::AdbClient};
+use crate::transport::{AdbClient, AdbConfig};
+use crate::{
+    AdbError,
+    sync::{DEFAULT_FILE_MODE, SyncClient, TransferProgress},
+};
 use std::net::SocketAddr;
 
 /// A reverse tunnel mapping local port to remote device socket.
@@ -208,7 +212,6 @@ pub fn parse_shell_response(response: &[u8]) -> Result<ShellOutput, AdbError> {
 /// File transfer operations for pushing files to devices.
 pub struct FileTransfer {
     client: AdbClient,
-    #[expect(dead_code)]
     serial: String,
 }
 
@@ -239,119 +242,38 @@ impl FileTransfer {
         remote_path: impl AsRef<std::path::Path>,
         progress: Option<impl Fn(usize, usize)>,
     ) -> Result<(), AdbError> {
-        // Read local file
-        let data = tokio::fs::read(local_path.as_ref())
-            .await
-            .map_err(AdbError::Io)?;
+        let local_path = local_path.as_ref();
+        let remote_str = remote_path.as_ref().to_string_lossy().into_owned();
 
-        let _total_size = data.len();
-        let remote_str = remote_path.as_ref().to_string_lossy();
+        let config = AdbConfig {
+            addr: self.client.addr(),
+        };
+        // Cooperative cancellation channel for the transfer.
+        let (_cancel_tx, cancel_rx) = tokio::sync::watch::channel(false);
 
-        // Use sync: protocol for file transfer
-        self.send_sync_upload(&data, &remote_str, progress).await?;
-
-        Ok(())
-    }
-
-    /// Sends a file via the sync: protocol.
-    async fn send_sync_upload(
-        &mut self,
-        data: &[u8],
-        remote_path: &str,
-        progress: Option<impl Fn(usize, usize)>,
-    ) -> Result<(), AdbError> {
-        // Switch to sync: transport
-        let sync_command = "sync:".to_string();
-        self.client.send_host_command(&sync_command).await?;
-
-        // Send file data using sync: protocol
-        // This is a simplified implementation; a full implementation would
-        // implement the sync: protocol with DATA, DONE, and STAT messages
-
-        // For now, use shell command as fallback
-        self.push_via_shell(data, remote_path, progress).await
-    }
-
-    /// Fallback: Push file via shell command using base64.
-    async fn push_via_shell(
-        &mut self,
-        data: &[u8],
-        remote_path: &str,
-        progress: Option<impl Fn(usize, usize)>,
-    ) -> Result<(), AdbError> {
-        // Split data into chunks and encode each as base64
-        const CHUNK_SIZE: usize = 4096;
-        let total_size = data.len();
-
-        // Create the file with empty content first
-        let create_cmd = format!("touch '{}'", remote_path.replace("'", "'\\''"));
-        self.client
-            .send_host_command(&format!("shell:{}", create_cmd))
-            .await?;
-
-        // Write data in chunks
-        for (chunk_num, chunk) in data.chunks(CHUNK_SIZE).enumerate() {
-            let encoded = data_url_encode(chunk);
-            let append_cmd = format!(
-                "base64 -d >> '{}' <<< '{}'",
-                remote_path.replace("'", "'\\''"),
-                encoded
-            );
-
-            self.client
-                .send_host_command(&format!("shell:{}", append_cmd))
-                .await?;
-
-            if let Some(ref callback) = progress {
-                callback((chunk_num + 1) * CHUNK_SIZE, total_size);
+        // Adapt the progress callback to the sync TransferProgress shape.
+        let on_progress = move |p: TransferProgress| {
+            if let Some(callback) = progress.as_ref() {
+                callback(
+                    p.bytes_transferred as usize,
+                    p.total_bytes.unwrap_or(0) as usize,
+                );
             }
-        }
+        };
+
+        // The SyncClient performs the host:transport handshake itself.
+        let mut sync = SyncClient::connect(&config, &self.serial).await?;
+        sync.send_file(
+            local_path,
+            &remote_str,
+            DEFAULT_FILE_MODE,
+            &cancel_rx,
+            on_progress,
+        )
+        .await?;
 
         Ok(())
     }
-}
-
-/// Encodes bytes as a base64 URL-safe string for shell commands.
-fn data_url_encode(data: &[u8]) -> String {
-    // Simple base64 encoding for shell-safe transmission
-    const BASE64_CHARS: &[u8] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-
-    let mut result = String::new();
-    for chunk in data.chunks(3) {
-        let b1 = chunk.first().copied().unwrap_or(0);
-        let b2 = chunk.get(1).copied().unwrap_or(0);
-        let b3 = chunk.get(2).copied().unwrap_or(0);
-
-        let e1 = b1 >> 2;
-        let e2 = ((b1 & 0x03) << 4) | (b2 >> 4);
-        let e3 = ((b2 & 0x0F) << 2) | (b3 >> 6);
-        let e4 = b3 & 0x3F;
-
-        result.push(BASE64_CHARS[e1 as usize] as char);
-        result.push(BASE64_CHARS[e2 as usize] as char);
-        result.push(BASE64_CHARS[e3 as usize] as char);
-        result.push(BASE64_CHARS[e4 as usize] as char);
-    }
-
-    // Add padding: remove trailing base64 characters and replace with '='
-    let remainder = data.len() % 3;
-    let padding_count = match remainder {
-        0 => 0,
-        1 => 2, // 1 byte input → 2 padding chars
-        2 => 1, // 2 byte input → 1 padding char
-        _ => unreachable!(),
-    };
-
-    // Pop the appropriate number of characters from the original base64 output
-    for _ in 0..padding_count {
-        result.pop();
-    }
-    // Add the padding characters
-    for _ in 0..padding_count {
-        result.push('=');
-    }
-
-    result
 }
 
 /// Package management commands for APK installation and management.
@@ -635,30 +557,6 @@ mod tests {
             activity.to_string()
         };
         assert_eq!(full_class, "com.example.app.MainActivity");
-    }
-
-    #[test]
-    fn encodes_base64_simple() {
-        let data = b"hi";
-        let encoded = data_url_encode(data);
-        // "aGk=" is base64 for "hi"
-        assert_eq!(encoded, "aGk=");
-    }
-
-    #[test]
-    fn encodes_base64_padding() {
-        let data = b"h";
-        let encoded = data_url_encode(data);
-        // "aA==" is base64 for "h" (one byte needs 2 padding chars)
-        assert_eq!(encoded, "aA==");
-    }
-
-    #[test]
-    fn encodes_base64_two_bytes() {
-        let data = b"hi";
-        let encoded = data_url_encode(data);
-        // "aGk=" is base64 for "hi"
-        assert_eq!(encoded, "aGk=");
     }
 
     #[test]
