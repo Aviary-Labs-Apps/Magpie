@@ -9,6 +9,7 @@ authors.workspace = true
 workspace = true
 
 [dependencies]
+bytes = "1"
 magpie-adb = { path = "../magpie-adb" }
 thiserror.workspace = true
 tracing.workspace = true

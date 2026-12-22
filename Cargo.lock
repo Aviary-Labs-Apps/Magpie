@@ -1683,6 +1683,7 @@ dependencies = [
 name = "magpie-scrcpy"
 version = "0.1.0"
 dependencies = [
+ "bytes",
  "magpie-adb",
  "thiserror 2.0.21",
  "tokio",

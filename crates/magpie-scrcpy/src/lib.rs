@@ -2,6 +2,7 @@
 
 use thiserror::Error;
 
+pub mod demux;
 pub mod session;
 
 pub use session::{
