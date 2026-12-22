@@ -2,6 +2,13 @@
 
 use thiserror::Error;
 
+pub mod session;
+
+pub use session::{
+    AudioSource, ScrcpySession, ServerLogBuffer, SessionConfig, SessionHandles, build_server_args,
+    generate_scid,
+};
+
 /// Version expected by the bundled `assets/scrcpy-server.jar` binary.
 pub const SCRCPY_SERVER_VERSION: &str = "5.0.1";
 
@@ -19,6 +26,23 @@ pub enum ScrcpyError {
     /// Network socket error on video, audio, or control channel.
     #[error("scrcpy socket error: {0}")]
     Io(#[from] std::io::Error),
+
+    /// `scrcpy-server` exited unexpectedly.
+    #[error("scrcpy server exited with code {code:?}, last log: {last_log:?}")]
+    ServerExit {
+        /// Exit status code, when known.
+        code: Option<i32>,
+        /// Last retained log line, when available.
+        last_log: Option<String>,
+    },
+
+    /// Operation timed out.
+    #[error("scrcpy operation timed out: {0}")]
+    Timeout(String),
+
+    /// Invalid session configuration.
+    #[error("invalid scrcpy session configuration: {0}")]
+    InvalidConfig(String),
 }
 
 /// Supported video codecs advertised to `scrcpy-server`.

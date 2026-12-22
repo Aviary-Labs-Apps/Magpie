@@ -193,7 +193,7 @@ impl AdbClient {
     }
 
     /// Finds the adb executable in the assets directory or PATH.
-    fn find_adb_executable() -> Result<String, AdbError> {
+    pub fn find_adb_executable() -> Result<String, AdbError> {
         // First check if adb is available in PATH
         if let Ok(path) = which::which("adb") {
             return Ok(path.to_string_lossy().to_string());

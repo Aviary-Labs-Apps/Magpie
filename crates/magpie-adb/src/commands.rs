@@ -4,7 +4,7 @@
 //! commands that scope strictly to individual device sessions. Never use global
 //! operations like `--remove-all` which could interfere with other concurrent sessions.
 
-use crate::transport::{AdbClient, AdbConfig};
+use crate::transport::{AdbClient, AdbConfig, send_request_expect_okay};
 use crate::{
     AdbError,
     sync::{DEFAULT_FILE_MODE, SyncClient, TransferProgress},
@@ -52,6 +52,13 @@ impl TunnelManager {
         }
     }
 
+    /// Sends a bare `OKAY` smart-socket request on the current device
+    /// transport stream (no payload length prefix follows).
+    async fn send_bare_okay(&mut self, command: &str) -> Result<(), AdbError> {
+        let stream = self.client.stream_mut()?;
+        send_request_expect_okay(&mut *stream, command).await
+    }
+
     /// Sets up a reverse TCP socket connection from local to device.
     ///
     /// This creates a tunnel where connections to `local` (127.0.0.1:port)
@@ -70,8 +77,9 @@ impl TunnelManager {
         remote: impl Into<String>,
     ) -> Result<(), AdbError> {
         let remote = remote.into();
-        let command = format!("reverse:forward:tcp:{}|{}", local.port(), remote);
-        self.client.send_host_command(&command).await?;
+        // ADB wire format: reverse:forward:<remote>;tcp:<local_port>
+        let command = format!("reverse:forward:{remote};tcp:{}", local.port());
+        self.send_bare_okay(&command).await?;
 
         Ok(())
     }
@@ -85,8 +93,9 @@ impl TunnelManager {
     /// This removes only the specified tunnel, never using `--remove-all`.
     pub async fn reverse_kill(&mut self, remote: impl Into<String>) -> Result<(), AdbError> {
         let remote = remote.into();
-        let command = format!("reverse:kill:{}", remote);
-        self.client.send_host_command(&command).await?;
+        // ADB wire format: reverse:killforward:<remote>
+        let command = format!("reverse:killforward:{remote}");
+        self.send_bare_okay(&command).await?;
 
         Ok(())
     }
@@ -95,7 +104,7 @@ impl TunnelManager {
     ///
     /// Returns a list of currently established reverse tunnels.
     pub async fn reverse_list(&mut self) -> Result<Vec<ReverseTunnel>, AdbError> {
-        let command = "reverse:reverse-list";
+        let command = "reverse:list-forward";
         let response = self.client.send_host_command(command).await?;
 
         parse_reverse_list(&response, &self.serial)
@@ -557,6 +566,63 @@ mod tests {
             activity.to_string()
         };
         assert_eq!(full_class, "com.example.app.MainActivity");
+    }
+
+    #[tokio::test]
+    async fn reverse_forward_and_kill_use_targeted_wire_strings() {
+        use crate::test_support::{frame_okay_no_payload, read_frame};
+        use std::sync::{Arc, Mutex};
+        use tokio::io::AsyncWriteExt;
+
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let addr = listener.local_addr().unwrap();
+        let recorded: Arc<Mutex<Vec<String>>> = Arc::new(Mutex::new(Vec::new()));
+        let task_recorded = recorded.clone();
+        tokio::spawn(async move {
+            let (mut stream, _) = match listener.accept().await {
+                Ok(pair) => pair,
+                Err(_) => return,
+            };
+            loop {
+                let payload = match read_frame(&mut stream).await {
+                    Ok(payload) => payload,
+                    Err(_) => break,
+                };
+                task_recorded.lock().unwrap().push(payload.clone());
+                if stream.write_all(&frame_okay_no_payload()).await.is_err() {
+                    break;
+                }
+            }
+        });
+
+        let config = AdbConfig { addr };
+        let mut client = AdbClient::connect(config).await.unwrap();
+        client.switch_to_transport("serial1").await.unwrap();
+        let mut manager = TunnelManager::new(client, "serial1");
+        let local: SocketAddr = "127.0.0.1:54321".parse().unwrap();
+        manager
+            .reverse_forward(local, "localabstract:scrcpy_0123abcd")
+            .await
+            .unwrap();
+        manager
+            .reverse_kill("localabstract:scrcpy_0123abcd")
+            .await
+            .unwrap();
+
+        let recorded = recorded.lock().unwrap();
+        assert!(recorded.contains(&"host:transport:serial1".to_string()));
+        assert!(
+            recorded
+                .contains(&"reverse:forward:localabstract:scrcpy_0123abcd;tcp:54321".to_string())
+        );
+        assert!(
+            recorded.contains(&"reverse:killforward:localabstract:scrcpy_0123abcd".to_string())
+        );
+        for command in recorded.iter() {
+            assert!(!command.contains("reverse:kill-forward-all"));
+            assert!(!command.contains("reverse:remove-all"));
+            assert!(!command.contains("reverse:reverse-list"));
+        }
     }
 
     #[test]

@@ -11,3 +11,5 @@ workspace = true
 [dependencies]
 magpie-adb = { path = "../magpie-adb" }
 thiserror.workspace = true
+tracing.workspace = true
+tokio = { version = "1", features = ["net", "process", "io-util", "sync", "time", "macros", "rt"] }
