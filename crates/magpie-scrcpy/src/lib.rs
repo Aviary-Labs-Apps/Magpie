@@ -2,13 +2,16 @@
 
 use thiserror::Error;
 
+pub mod control;
 pub mod demux;
 pub mod session;
 
 pub use session::{
     AudioSource, ScrcpySession, ServerLogBuffer, SessionConfig, SessionHandles, build_server_args,
-    generate_scid,
+    generate_scid, start,
 };
+
+pub use control::{ControlChannel, ControlReader, ControlWriter, spawn_device_message_loop};
 
 /// Version expected by the bundled `assets/scrcpy-server.jar` binary.
 pub const SCRCPY_SERVER_VERSION: &str = "5.0.1";
@@ -23,6 +26,11 @@ pub enum ScrcpyError {
     /// Received malformed header or packet framing from `scrcpy-server`.
     #[error("malformed scrcpy stream packet: {0}")]
     MalformedPacket(String),
+
+    /// A control message violated the `scrcpy-server` 5.0.1 wire format
+    /// (for example, an oversized or invalid field value).
+    #[error("invalid control message: {0}")]
+    InvalidControlMessage(String),
 
     /// Network socket error on video, audio, or control channel.
     #[error("scrcpy socket error: {0}")]
