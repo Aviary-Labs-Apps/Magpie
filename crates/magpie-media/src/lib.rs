@@ -2,6 +2,8 @@
 
 use thiserror::Error;
 
+pub mod video_decoder;
+
 /// Errors raised by video decoding, audio playback, or container muxing.
 #[derive(Debug, Error)]
 pub enum MediaError {
@@ -12,6 +14,14 @@ pub enum MediaError {
     /// Decoder or muxer initialization failed.
     #[error("media pipeline error: {0}")]
     Pipeline(String),
+
+    /// A snapshot file could not be written.
+    #[error("snapshot file write failed: {0}")]
+    SnapshotWrite(String),
+
+    /// Clipboard access is unavailable in the current environment.
+    #[error("clipboard unavailable: {0}")]
+    ClipboardUnavailable(String),
 }
 
 /// Pixel dimensions of a decoded video frame.
