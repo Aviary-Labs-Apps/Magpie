@@ -86,3 +86,20 @@ Use **Conventional Commits** (`<type>(<scope>): [P<phase>.<task>] <imperative su
   - `feat(magpie-scrcpy): [P2.1] implement unified session lifecycle`
   - `test(magpie-media): [P3.4] add golden packet remux check for Mp4Recorder`
 
+---
+
+## 7. Git Branch Naming Conventions
+
+Use lowercase, hyphen-separated branch names that include the type, task number, and short description:
+
+```text
+<type>/task-<NN>-<short-kebab-description>
+```
+
+**Allowed `<type>` prefixes:**
+* `feat/` — New functionality (e.g., `feat/P3.4a-media-recorder-types`)
+* `fix/` — Bug fixes (e.g., `fix/P3.2b-wake-reconcile`)
+* `ui/` — UI layout and theming work (e.g., `ui/P6.1b-files-drawer`)
+* `refactor/` — Code restructuring without behavior changes
+* `docs/` — Documentation updates
+* `chore/` — Tooling, CI, dependencies, packaging
