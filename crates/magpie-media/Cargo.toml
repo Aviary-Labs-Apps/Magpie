@@ -21,3 +21,4 @@ iced.workspace = true
 image = { version = "0.25", default-features = false, features = ["png"] }
 arboard = "3"
 ringbuf = "0.4"
+cpal = "0.15"
