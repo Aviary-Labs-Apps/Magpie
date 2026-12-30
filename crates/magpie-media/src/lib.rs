@@ -2,6 +2,7 @@
 
 use thiserror::Error;
 
+pub mod audio;
 pub mod video_decoder;
 pub mod video_renderer;
 
