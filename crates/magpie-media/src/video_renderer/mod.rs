@@ -2,5 +2,7 @@
 //! shader plumbing for the media renderer.
 
 pub mod math;
+pub mod widget;
 
 pub use math::*;
+pub use widget::*;

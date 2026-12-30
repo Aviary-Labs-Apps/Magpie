@@ -16,5 +16,7 @@ ffmpeg = ["dep:ffmpeg-next"]
 ffmpeg-next = { workspace = true, optional = true }
 thiserror.workspace = true
 tracing.workspace = true
+bytemuck.workspace = true
+iced.workspace = true
 image = { version = "0.25", default-features = false, features = ["png"] }
 arboard = "3"
