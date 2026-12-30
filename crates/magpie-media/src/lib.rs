@@ -3,6 +3,7 @@
 use thiserror::Error;
 
 pub mod video_decoder;
+pub mod video_renderer;
 
 /// Errors raised by video decoding, audio playback, or container muxing.
 #[derive(Debug, Error)]
