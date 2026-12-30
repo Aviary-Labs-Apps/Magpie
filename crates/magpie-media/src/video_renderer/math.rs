@@ -69,7 +69,7 @@ pub enum ColorMatrix {
 /// The total size is 80 bytes (multiple of 16) so it can be uploaded as a
 /// single 16-byte-aligned uniform buffer.
 #[repr(C)]
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, Copy, PartialEq, bytemuck::Pod, bytemuck::Zeroable)]
 pub struct ShaderUniforms {
     /// `0 = Yuv420p`, `1 = Nv12`.
     pub format: u32,
