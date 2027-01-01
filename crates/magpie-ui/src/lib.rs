@@ -1,7 +1,11 @@
 //! Material Design 3 theme tokens, layout modes, and reusable widgets for Magpie.
 
+pub mod icons;
 pub mod theme;
 pub mod tokens;
+
+#[cfg(test)]
+mod icons_tests;
 
 use serde::{Deserialize, Serialize};
 pub use theme::{ThemeColors, ThemeMode, apply_state_layer, fixed, rgb_to_color, state_opacity};
